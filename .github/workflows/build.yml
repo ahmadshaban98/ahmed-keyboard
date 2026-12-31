@@ -1,9 +1,12 @@
 # Builds the app on a GitHub Mac, so no Mac is needed at home.
 # The result is an unsigned .ipa for your own iPhone. It does not publish anything.
 name: Build iPhone app
-on: [push, workflow_dispatch]
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
 permissions:
-  contents: read
+  contents: write
 jobs:
   build:
     runs-on: macos-latest
@@ -27,3 +30,11 @@ jobs:
           name: Ahmed-Keyboard
           path: Ahmed-Keyboard.ipa
           retention-days: 7
+      - name: Keep the newest app in the "app" branch
+        run: |
+          mkdir out && cp Ahmed-Keyboard.ipa out/ && cd out
+          git init -q -b app
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A && git commit -qm "Newest Ahmed Keyboard"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" app
