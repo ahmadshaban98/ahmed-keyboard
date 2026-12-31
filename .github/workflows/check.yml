@@ -1,0 +1,50 @@
+# Opens the keyboard on a simulated iPhone and takes pictures of it.
+name: Check on simulator
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          xcodebuild -project AhmedKeyboard.xcodeproj -target AhmedKeyboard \
+            -configuration Debug -sdk iphonesimulator ONLY_ACTIVE_ARCH=NO \
+            CODE_SIGN_IDENTITY=- build
+      - name: Open the keyboard
+        run: |
+          ID=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          print([x['udid'] for k in sorted(d) if 'iOS' in k for x in d[k] if x['name'].startswith('iPhone')][-1])")
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Debug-iphonesimulator/AhmedKeyboard.app
+          BUNDLE=$(/usr/libexec/PlistBuddy -c "Print CFBundleIdentifier" build/Debug-iphonesimulator/AhmedKeyboard.app/Info.plist)
+          xcrun simctl spawn "$ID" defaults write .GlobalPreferences AppleKeyboards -array "$BUNDLE.keyboard"
+          xcrun simctl spawn "$ID" defaults write com.apple.Preferences AppleKeyboards -array "$BUNDLE.keyboard"
+          xcrun simctl shutdown "$ID" && xcrun simctl boot "$ID" && xcrun simctl bootstatus "$ID" -b
+          open -a Simulator --args -CurrentDeviceUDID "$ID" || true
+          sleep 15
+          mkdir shots
+          for look in light dark; do
+            xcrun simctl ui "$ID" appearance $look
+            xcrun simctl terminate "$ID" "$BUNDLE" || true
+            xcrun simctl launch "$ID" "$BUNDLE" -openKeyboard
+            sleep 15
+            xcrun simctl io "$ID" screenshot "shots/$look.png"
+          done
+          xcrun simctl spawn "$ID" ps aux | grep -i "Keyboard.appex" | grep -v grep || echo "keyboard process not found"
+          cp ~/Library/Logs/DiagnosticReports/*Keyboard* shots/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots
+          retention-days: 7

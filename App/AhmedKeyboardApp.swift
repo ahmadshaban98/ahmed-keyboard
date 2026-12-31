@@ -11,6 +11,7 @@ struct AhmedKeyboardApp: App {
 
 struct SetupView: View {
     @State private var trial = ""
+    @FocusState private var isTrying: Bool
     @Environment(\.openURL) private var openURL
 
     var body: some View {
@@ -26,6 +27,7 @@ struct SetupView: View {
                 }
                 Section {
                     TextField("ل ڤێرێ بنڤیسە", text: $trial, axis: .vertical).lineLimit(3...8)
+                        .focused($isTrying)
                 } header: {
                     Text("بجەڕبینە")
                 } footer: {
@@ -36,6 +38,13 @@ struct SetupView: View {
                 }
             }
             .navigationTitle("Ahmed Keyboard")
+            .task {
+                // The automatic check opens the keyboard by itself.
+                if ProcessInfo.processInfo.arguments.contains("-openKeyboard") {
+                    try? await Task.sleep(for: .seconds(1))
+                    isTrying = true
+                }
+            }
         }
     }
 }
