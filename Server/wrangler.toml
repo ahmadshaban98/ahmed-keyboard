@@ -1,0 +1,15 @@
+name = "ahmed-keyboard-translate"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+MODEL_KURDISH = "claude-opus-5-6"
+MODEL_OTHER = "claude-sonnet-5-6"
+
+# At most 20 translations a minute from one address.
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "1001"
+  [ratelimits.simple]
+  limit = 20
+  period = 60
