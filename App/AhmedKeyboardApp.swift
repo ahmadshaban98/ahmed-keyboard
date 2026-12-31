@@ -19,9 +19,9 @@ struct SetupView: View {
             Form {
                 Section("کیبۆردی ڤەکە") {
                     Label("پێ ل دوگمەیا ل خوارێ بدە، پاشی Keyboards", systemImage: "1.circle.fill")
-                    Label("«Ahmed Keyboard» ڤەکە", systemImage: "2.circle.fill")
+                    Label("\u{200F}«Ahmed Keyboard» ڤەکە", systemImage: "2.circle.fill")
                     Label("بۆ وەرگێرانێ Allow Full Access ژی ڤەکە", systemImage: "3.circle.fill")
-                    Button("Settings ڤەکە") {
+                    Button("\u{200F}Settings ڤەکە") {
                         if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                     }
                 }

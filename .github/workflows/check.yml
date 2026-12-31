@@ -33,15 +33,34 @@ jobs:
           open -a Simulator --args -CurrentDeviceUDID "$ID" || true
           sleep 15
           mkdir shots
-          for look in light dark; do
-            xcrun simctl ui "$ID" appearance $look
-            xcrun simctl terminate "$ID" "$BUNDLE" || true
-            xcrun simctl launch "$ID" "$BUNDLE" -openKeyboard
-            sleep 15
-            xcrun simctl io "$ID" screenshot "shots/$look.png"
-          done
-          ps aux | grep -i "Keyboard.appex" | grep -v grep || echo "keyboard process not found"
-          cp ~/Library/Logs/DiagnosticReports/*Keyboard* shots/ 2>/dev/null || true
+          xcrun simctl spawn "$ID" defaults read -g AppleKeyboards || true
+          xcrun simctl launch "$ID" "$BUNDLE" -openKeyboard
+          sleep 12
+          xcrun simctl io "$ID" screenshot shots/app.png
+
+          # The keyboard by itself
+          P=Preview.app; mkdir $P
+          xcrun -sdk iphonesimulator swiftc -parse-as-library -swift-version 5 \
+            -target "$(uname -m)-apple-ios16.0-simulator" Keyboard/*.swift Tools/Preview.swift -o $P/Preview
+          cp Keyboard/flags.png $P/
+          plutil -create xml1 $P/Info.plist
+          plutil -insert CFBundleIdentifier -string com.example.preview $P/Info.plist
+          plutil -insert CFBundleExecutable -string Preview $P/Info.plist
+          plutil -insert CFBundlePackageType -string APPL $P/Info.plist
+          plutil -insert CFBundleVersion -string 1 $P/Info.plist
+          plutil -insert UILaunchScreen -dictionary $P/Info.plist
+          codesign -s - $P
+          xcrun simctl install "$ID" $P
+          shot() { name=$1; shift; xcrun simctl terminate "$ID" com.example.preview 2>/dev/null || true
+            xcrun simctl launch "$ID" com.example.preview "$@"; sleep 5
+            xcrun simctl io "$ID" screenshot "shots/$name.png"; }
+          for k in bad sor irq gbd pc; do shot "k-$k" -from bad -to en -keyboard-bad $k; done
+          shot latin -from lat -to bad
+          shot languages -from bad -to en -keyboard-bad bad -press "زمانان هەلبژێرە"
+          shot kinds -from bad -to en -keyboard-bad bad -press "جۆرێ کیبۆردی هەلبژێرە"
+          xcrun simctl ui "$ID" appearance dark
+          shot dark -from bad -to en -keyboard-bad bad
+          cp ~/Library/Logs/DiagnosticReports/*{Keyboard,Preview}* shots/ 2>/dev/null || true
       - name: Save the pictures in the "pictures" branch
         if: always()
         run: |
