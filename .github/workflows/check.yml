@@ -5,6 +5,9 @@ on:
   push:
     branches: [main, check]
     paths-ignore: ["Android/**", ".github/workflows/android.yml", "Tools/try-android.sh", "README.md"]
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
 permissions:
   contents: write
 jobs:
@@ -59,6 +62,7 @@ jobs:
           shot latin -from lat -to bad
           shot languages -from bad -to en -keyboard-bad bad -press "زمانان هەلبژێرە"
           shot kinds -from bad -to en -keyboard-bad bad -press "جۆرێ کیبۆردی هەلبژێرە"
+          shot key-panel -from bad -to en -keyboard-bad bad -ask key
           xcrun simctl ui "$ID" appearance dark
           shot dark -from bad -to en -keyboard-bad bad
           cp ~/Library/Logs/DiagnosticReports/*{Keyboard,Preview}* shots/ 2>/dev/null || true

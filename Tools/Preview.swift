@@ -31,6 +31,9 @@ final class PreviewDelegate: UIResponder, UIApplicationDelegate {
                 self.find(name, in: keyboard.view)?.sendActions(for: .touchUpInside)
             }
         }
+        if UserDefaults.standard.string(forKey: "ask") != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1) { keyboard.askForKey() }
+        }
         return true
     }
 

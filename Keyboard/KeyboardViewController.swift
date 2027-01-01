@@ -393,6 +393,10 @@ final class KeyboardViewController: UIInputViewController {
             say("بۆ وەرگێرانێ Allow Full Access ڤەکە: Settings › General › Keyboard › Keyboards › Ahmed Keyboard")
             return
         }
+        guard translator.isReady else {
+            askForKey()
+            return
+        }
         guard store.bool(forKey: "agreed") else {
             askToSend()
             return
@@ -400,36 +404,53 @@ final class KeyboardViewController: UIInputViewController {
         translate()
     }
 
+    /// The keyboard cannot type into its own panel, so the key is copied first and then taken from the clipboard.
+    func askForKey() {
+        ask("بۆ وەرگێرانێ کلیلەکا Claude پێدڤییە. ل console.anthropic.com چێکە و کۆپی بکە، پاشی پێ ل دوگمەیا شین بدە. کلیل ب تنێ د ئایفۆنا تە دا دمینیت. نڤیسین بێ کلیل ژی کار دکەت.",
+            yes: "کلیلا کۆپیکری دانە", no: "پاشی") { [weak self] in
+            guard KeyStore.save(UIPasteboard.general.string ?? "") else {
+                self?.say("ئەڤە کلیلا Claude نینە. کلیلێ کۆپی بکە و جارەکا دی لێ بدە.")
+                return
+            }
+            UIPasteboard.general.string = ""
+            self?.say("کلیل هاتە دانان. نوکە پێ ل وەرگێرانێ بدە.")
+        }
+    }
+
     /// Apple asks for a clear yes before text goes to a server or an AI company.
     private func askToSend() {
+        ask("دەمێ تو پێ ل «وەرگێران» دەی، ب تنێ ئەو نڤیسین دێ ب ئینتەرنێتێ بۆ Claude یا کۆمپانیا Anthropic چیت، دا بهێتە وەرگێران. تشتێ تو دنڤیسی بێ وێ دوگمەیێ ناچیتە چ جهان. تو رازی یی؟",
+            yes: "ئەز رازی مە", no: "نە") { [weak self] in
+            self?.store.set(true, forKey: "agreed")
+            self?.translate()
+        }
+    }
+
+    private func ask(_ question: String, yes yesTitle: String, no noTitle: String, action: @escaping () -> Void) {
         let text = UILabel()
-        text.text = "دەمێ تو پێ ل «وەرگێران» دەی، ب تنێ ئەو نڤیسین دێ ب ئینتەرنێتێ بۆ سێرڤەرێ مە و بۆ Claude یا کۆمپانیا Anthropic چیت، دا بهێتە وەرگێران. تشتێ تو دنڤیسی بێ وێ دوگمەیێ ناچیتە چ جهان. تو رازی یی؟"
+        text.text = question
         text.font = Theme.font(16)
         text.textColor = Theme.ink
         text.textAlignment = .right
         text.numberOfLines = 0
         text.adjustsFontSizeToFitWidth = true
 
-        let yes = UIButton(type: .system)
-        yes.setTitle("ئەز رازی مە", for: .normal)
-        yes.setTitleColor(.white, for: .normal)
-        yes.backgroundColor = Theme.blue
-        yes.addAction(UIAction { [weak self] _ in
-            self?.store.set(true, forKey: "agreed")
-            self?.closePanel()
-            self?.translate()
-        }, for: .touchUpInside)
-        let no = UIButton(type: .system)
-        no.setTitle("نە", for: .normal)
-        no.setTitleColor(Theme.ink, for: .normal)
-        no.backgroundColor = Theme.key
-        no.addAction(UIAction { [weak self] _ in self?.closePanel() }, for: .touchUpInside)
-        for button in [yes, no] {
-            button.titleLabel?.font = Theme.font(17, bold: true)
+        func button(_ title: String, _ color: UIColor, _ ink: UIColor, _ press: @escaping () -> Void) -> UIButton {
+            let button = UIButton(type: .system)
+            button.setTitle(title, for: .normal)
+            button.setTitleColor(ink, for: .normal)
+            button.backgroundColor = color
+            button.titleLabel?.font = Theme.font(16, bold: true)
+            button.titleLabel?.adjustsFontSizeToFitWidth = true
             button.layer.cornerRadius = 12
             button.heightAnchor.constraint(equalToConstant: 48).isActive = true
+            button.addAction(UIAction { _ in press() }, for: .touchUpInside)
+            return button
         }
-        let buttons = UIStackView(arrangedSubviews: [yes, no])
+        let buttons = UIStackView(arrangedSubviews: [
+            button(yesTitle, Theme.blue, .white) { [weak self] in self?.closePanel(); action() },
+            button(noTitle, Theme.key, Theme.ink) { [weak self] in self?.closePanel() },
+        ])
         buttons.semanticContentAttribute = .forceRightToLeft
         buttons.distribution = .fillEqually
         buttons.spacing = 10
@@ -483,7 +504,10 @@ final class KeyboardViewController: UIInputViewController {
             } catch {
                 if Task.isCancelled { self.say("هاتە راوەستاندن."); return }
                 switch error as? TranslationError {
-                case .notSetUp: self.say("سێرڤەرێ وەرگێرانێ هێشتا نەهاتیە دانان.")
+                case .badKey:
+                    KeyStore.remove()
+                    self.say("کلیلا Claude یا دروست نینە. ئێکا دی دانە.")
+                case .noCredit: self.say("پارە د حسابا Claude دا نەمایە.")
                 case .offline: self.say("ئینتەرنێت نینە. جارەکا دی لێ بدە.")
                 case .busy: self.say("تە گەلەک جاران وەرگێرا. پشتی دەمەکی لێ بدە.")
                 default: self.say("وەرگێران چێنەبوو. جارەکا دی لێ بدە.")

@@ -34,7 +34,7 @@ object Translator {
                 val error = connection.errorStream?.bufferedReader()?.use { it.readText() }.orEmpty()
                 throw TranslationException(
                     when {
-                        code == 401 || code == 403 -> Problem.BAD_KEY
+                        code == 401 -> Problem.BAD_KEY
                         code == 429 || code == 529 -> Problem.BUSY
                         "credit balance" in error || "billing" in error -> Problem.NO_CREDIT
                         else -> Problem.FAILED
