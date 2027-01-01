@@ -71,6 +71,8 @@ adb shell input keyevent BACK; sleep 1; tap trial; sleep 1
 key "وەرگێران"; GO=$(awk -F'\t' '$1=="جهێ هەردوو زمانان بگوهۆڕە"{print $2}' keys.txt)
 adb shell input tap $((W-90)) ${GO#* }; shot translate-no-key
 adb shell input keyevent BACK; adb shell cmd uimode night yes; sleep 2; tap trial; shot dark
+adb shell input keyevent BACK; adb shell cmd uimode night no; sleep 2; tap trial; shot light-again
+adb shell input keyevent BACK; adb shell cmd uimode night yes; sleep 2; tap trial; shot dark-again
 # A made-up key: the request must reach Claude and come back as "wrong key".
 adb shell cmd uimode night no; sleep 2; adb shell input keyevent BACK; sleep 1
 adb shell input swipe $((W/2)) 1500 $((W/2)) 1100 300; sleep 1

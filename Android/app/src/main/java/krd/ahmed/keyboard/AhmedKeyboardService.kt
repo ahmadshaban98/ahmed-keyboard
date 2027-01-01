@@ -4,6 +4,7 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Insets
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Build
@@ -19,6 +20,7 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
 import android.view.WindowInsetsController
+import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
@@ -97,7 +99,11 @@ class AhmedKeyboardService : InputMethodService() {
     /** From Android 15 the keyboard also draws behind the navigation bar, so it leaves room for it. */
     private fun fit(view: View, insets: WindowInsets) {
         if (Build.VERSION.SDK_INT < 30) return
-        val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+        val sides = WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout()
+        // Right after a theme change the keyboard's own window can report no bar, so the screen is asked as well.
+        val screen = getSystemService(WindowManager::class.java).maximumWindowMetrics.windowInsets
+            .getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars())
+        val bars = Insets.max(insets.getInsets(sides), screen)
         if (view.paddingBottom == bars.bottom && view.paddingLeft == bars.left && view.paddingRight == bars.right) return
         view.setPadding(bars.left, 0, bars.right, bars.bottom)
         // The insets can arrive in the middle of a layout, which would lose the new height.
