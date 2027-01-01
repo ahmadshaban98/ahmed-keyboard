@@ -1,5 +1,6 @@
 package krd.ahmed.keyboard
 
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
@@ -95,6 +96,11 @@ class AhmedKeyboardService : InputMethodService() {
         return frame
     }
 
+    /** The system's own height for the navigation bar. */
+    @get:SuppressLint("DiscouragedApi", "InternalInsetResource")
+    private val barHeight: Int
+        get() = resources.getIdentifier("navigation_bar_height", "dimen", "android").let { if (it == 0) 0 else resources.getDimensionPixelSize(it) }
+
     /** From Android 15 the keyboard also draws behind the navigation bar, so it leaves room for it. */
     private fun fit(view: View, insets: WindowInsets) {
         if (Build.VERSION.SDK_INT < 30) return
@@ -105,7 +111,7 @@ class AhmedKeyboardService : InputMethodService() {
         val own = insets.getInsets(sides)
         val left = maxOf(own.left, screen.left)
         val right = maxOf(own.right, screen.right)
-        val bottom = maxOf(own.bottom, screen.bottom)
+        val bottom = maxOf(own.bottom, screen.bottom, barHeight)
         if (view.paddingBottom == bottom && view.paddingLeft == left && view.paddingRight == right) return
         view.setPadding(left, 0, right, bottom)
         // The insets can arrive in the middle of a layout, which would lose the new height.
