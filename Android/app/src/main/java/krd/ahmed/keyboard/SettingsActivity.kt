@@ -58,7 +58,8 @@ class SettingsActivity : Activity() {
         column.addView(keyState, wide())
         keyField = field("کلیلا Claude ل ڤێرێ دانە", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD).apply {
             maxLines = 1
-            textDirection = View.TEXT_DIRECTION_LOCALE
+            textDirection = View.TEXT_DIRECTION_RTL
+            typeface = Typeface.DEFAULT
             if (Build.VERSION.SDK_INT >= 26) importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         }
         column.addView(keyField, wide())
@@ -80,6 +81,11 @@ class SettingsActivity : Activity() {
         }
         if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
         setContentView(scroll)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refresh()
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {

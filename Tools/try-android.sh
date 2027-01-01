@@ -29,7 +29,11 @@ t=re.findall(r'<node [^>]*resource-id=\"[^\"]*trial\"[^>]*>', open('ui.xml',enco
 print('TYPED:', html.unescape(re.search(r'text=\"([^\"]*)\"', t[0]).group(1)) if t else 'field not found')"; }
 
 adb install -r Android/app/build/outputs/apk/debug/app-debug.apk
-adb shell ime enable $IME; adb shell ime set $IME
+adb shell settings put global hide_error_dialogs 1
+adb shell settings put secure show_ime_with_hard_keyboard 1
+for i in $(seq 1 20); do adb shell ime enable $IME | grep -q "now enabled" && break; sleep 3; done
+adb shell ime set $IME
+adb shell input keyevent HOME; sleep 20
 adb logcat -c
 adb shell am start -W -n krd.ahmed.keyboard/.SettingsActivity
 shot settings
