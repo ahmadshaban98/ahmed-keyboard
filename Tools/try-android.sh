@@ -31,8 +31,9 @@ print('TYPED:', html.unescape(re.search(r'text=\"([^\"]*)\"', t[0]).group(1)) if
 # The same build that people get, signed here with a throwaway key.
 T=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
 "$T/zipalign" -f -p 4 Android/app/build/outputs/apk/release/app-release-unsigned.apk try.apk
-"$T/apksigner" sign --ks ~/.android/debug.keystore --ks-pass pass:android --key-pass pass:android try.apk
-adb install -r try.apk
+keytool -genkeypair -keystore try.keystore -storepass android -keypass android -alias try -keyalg RSA -keysize 2048 -validity 30 -dname CN=try
+"$T/apksigner" sign --ks try.keystore --ks-pass pass:android --key-pass pass:android try.apk
+adb install -r try.apk || exit 1
 adb shell settings put global hide_error_dialogs 1
 adb shell settings put secure show_ime_with_hard_keyboard 1
 for i in $(seq 1 20); do adb shell ime enable $IME | grep -q "now enabled" && break; sleep 3; done
