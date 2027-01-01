@@ -4,7 +4,6 @@ import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.Insets
 import android.graphics.drawable.GradientDrawable
 import android.inputmethodservice.InputMethodService
 import android.os.Build
@@ -104,9 +103,11 @@ class AhmedKeyboardService : InputMethodService() {
         val screen = getSystemService(WindowManager::class.java).maximumWindowMetrics.windowInsets
             .getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars())
         val own = insets.getInsets(sides)
-        val bars = Insets.of(maxOf(own.left, screen.left), 0, maxOf(own.right, screen.right), maxOf(own.bottom, screen.bottom))
-        if (view.paddingBottom == bars.bottom && view.paddingLeft == bars.left && view.paddingRight == bars.right) return
-        view.setPadding(bars.left, 0, bars.right, bars.bottom)
+        val left = maxOf(own.left, screen.left)
+        val right = maxOf(own.right, screen.right)
+        val bottom = maxOf(own.bottom, screen.bottom)
+        if (view.paddingBottom == bottom && view.paddingLeft == left && view.paddingRight == right) return
+        view.setPadding(left, 0, right, bottom)
         // The insets can arrive in the middle of a layout, which would lose the new height.
         view.post { view.requestLayout() }
     }
