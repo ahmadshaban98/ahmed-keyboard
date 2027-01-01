@@ -103,7 +103,8 @@ class AhmedKeyboardService : InputMethodService() {
         // Right after a theme change the keyboard's own window can report no bar, so the screen is asked as well.
         val screen = getSystemService(WindowManager::class.java).maximumWindowMetrics.windowInsets
             .getInsetsIgnoringVisibility(WindowInsets.Type.navigationBars())
-        val bars = Insets.max(insets.getInsets(sides), screen)
+        val own = insets.getInsets(sides)
+        val bars = Insets.of(maxOf(own.left, screen.left), 0, maxOf(own.right, screen.right), maxOf(own.bottom, screen.bottom))
         if (view.paddingBottom == bars.bottom && view.paddingLeft == bars.left && view.paddingRight == bars.right) return
         view.setPadding(bars.left, 0, bars.right, bars.bottom)
         // The insets can arrive in the middle of a layout, which would lose the new height.
