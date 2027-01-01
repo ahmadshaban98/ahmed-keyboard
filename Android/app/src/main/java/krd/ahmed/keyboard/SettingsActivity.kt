@@ -56,9 +56,11 @@ class SettingsActivity : Activity() {
         title(column, "وەرگێران")
         keyState = text("", 16f)
         column.addView(keyState, wide())
-        keyField = field("کلیلا Claude ل ڤێرێ دانە", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD).apply {
+        keyField = field("sk-ant-...", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD).apply {
+            id = R.id.claude_key
+            contentDescription = "کلیلا Claude ل ڤێرێ دانە"
             maxLines = 1
-            textDirection = View.TEXT_DIRECTION_RTL
+            textDirection = View.TEXT_DIRECTION_LTR
             typeface = Typeface.DEFAULT
             if (Build.VERSION.SDK_INT >= 26) importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
         }
@@ -99,7 +101,7 @@ class SettingsActivity : Activity() {
         step(first, "1. Ahmed Keyboard ل مۆبایلێ ڤەکە", on)
         step(second, "2. Ahmed Keyboard هەلبژێرە", used)
         val saved = prefs.apiKey != null
-        keyState.text = if (saved) "✓ کلیل یا هاتیە دانان. وەرگێران یا بەرهەڤە." else "هێشتا کلیل نینە. نڤیسین کار دکەت، لێ وەرگێران نە."
+        keyState.text = if (saved) "✓ کلیل یا هاتیە دانان. وەرگێران یا بەرهەڤە." else "هێشتا کلیل نینە. نڤیسین کار دکەت، لێ بۆ وەرگێرانێ کلیلا خۆ یا Claude ل ڤێرێ دانە:"
         remove.visibility = if (saved) View.VISIBLE else View.GONE
     }
 

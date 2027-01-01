@@ -18,6 +18,7 @@ import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.view.WindowInsets
+import android.view.WindowInsetsController
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import android.widget.FrameLayout
@@ -82,13 +83,26 @@ class AhmedKeyboardService : InputMethodService() {
         // From Android 15 the keyboard also draws behind the navigation bar.
         if (Build.VERSION.SDK_INT >= 35) frame.setOnApplyWindowInsetsListener { view, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            view.setPadding(bars.left, 0, bars.right, bars.bottom)
+            if (view.paddingBottom != bars.bottom || view.paddingLeft != bars.left || view.paddingRight != bars.right) {
+                view.setPadding(bars.left, 0, bars.right, bars.bottom)
+                // The insets can arrive in the middle of a layout, which would lose the new height.
+                view.post { view.requestLayout() }
+            }
             insets
         }
+        showLightButtons()
         root = frame
         drawKeys()
         refreshBar()
         return frame
+    }
+
+    /** Dark navigation buttons on the light keyboard, and the other way round. */
+    private fun showLightButtons() {
+        if (Build.VERSION.SDK_INT < 30) return
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val light = WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+        window?.window?.decorView?.post { window?.window?.insetsController?.setSystemBarsAppearance(if (night) 0 else light, light) }
     }
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
@@ -313,7 +327,7 @@ class AhmedKeyboardService : InputMethodService() {
         val ink = if (chosen) android.R.color.white else R.color.ink
         val words = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL }
         words.addView(label(language.name, 15f, ink))
-        words.addView(label(language.ownName, 12f, if (chosen) android.R.color.white else R.color.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END })
+        words.addView(label(language.ownName, 12f, if (chosen) android.R.color.white else R.color.muted).apply { maxLines = 1; ellipsize = TextUtils.TruncateAt.END; textDirection = View.TEXT_DIRECTION_RTL })
         addView(words, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginStart = px(8) })
     }
 
@@ -400,7 +414,7 @@ class AhmedKeyboardService : InputMethodService() {
 
     private fun capital(letter: String) = when {
         letter == "ß" -> letter
-        layoutName == "tr" -> letter.uppercase(Locale("tr"))
+        layoutName == "tr" -> letter.uppercase(Locale.forLanguageTag("tr"))
         else -> letter.uppercase(Locale.ROOT)
     }
 
