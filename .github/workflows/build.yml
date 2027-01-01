@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+    paths-ignore: ["Android/**", ".github/workflows/android.yml", "Tools/try-android.sh", "README.md"]
 permissions:
   contents: write
 jobs:

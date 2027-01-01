@@ -5,3 +5,9 @@ xcuserdata/
 node_modules/
 .wrangler/
 .dev.vars
+.gradle/
+*.apk
+*.aab
+*.jks
+*.keystore
+local.properties

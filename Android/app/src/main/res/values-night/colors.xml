@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bed">#2B2B2D</color>
+    <color name="key">#6B6B6F</color>
+    <color name="special">#47474A</color>
+    <color name="pressed">#98989E</color>
+    <color name="ink">#FFFFFF</color>
+    <color name="muted">#C4C4CA</color>
+    <color name="blue">#0A78F5</color>
+    <color name="page">#000000</color>
+    <color name="card">#1C1C1E</color>
+    <color name="edge">#151517</color>
+</resources>
