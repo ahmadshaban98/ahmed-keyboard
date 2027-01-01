@@ -80,21 +80,34 @@ class AhmedKeyboardService : InputMethodService() {
         val frame = FrameLayout(this)
         frame.setBackgroundColor(getColor(R.color.bed))
         frame.addView(column, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        // From Android 15 the keyboard also draws behind the navigation bar.
-        if (Build.VERSION.SDK_INT >= 35) frame.setOnApplyWindowInsetsListener { view, insets ->
-            val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
-            if (view.paddingBottom != bars.bottom || view.paddingLeft != bars.left || view.paddingRight != bars.right) {
-                view.setPadding(bars.left, 0, bars.right, bars.bottom)
-                // The insets can arrive in the middle of a layout, which would lose the new height.
-                view.post { view.requestLayout() }
-            }
-            insets
+        if (Build.VERSION.SDK_INT >= 35) {
+            frame.setOnApplyWindowInsetsListener { view, insets -> fit(view, insets); insets }
+            frame.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                override fun onViewAttachedToWindow(view: View) = fitSoon(view)
+                override fun onViewDetachedFromWindow(view: View) = Unit
+            })
         }
         showLightButtons()
         root = frame
         drawKeys()
         refreshBar()
         return frame
+    }
+
+    /** From Android 15 the keyboard also draws behind the navigation bar, so it leaves room for it. */
+    private fun fit(view: View, insets: WindowInsets) {
+        if (Build.VERSION.SDK_INT < 30) return
+        val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+        if (view.paddingBottom == bars.bottom && view.paddingLeft == bars.left && view.paddingRight == bars.right) return
+        view.setPadding(bars.left, 0, bars.right, bars.bottom)
+        // The insets can arrive in the middle of a layout, which would lose the new height.
+        view.post { view.requestLayout() }
+    }
+
+    /** A view made after a theme change or a turn of the phone is not always told the insets, so it asks. */
+    private fun fitSoon(view: View) {
+        if (Build.VERSION.SDK_INT < 35) return
+        for (delay in longArrayOf(0, 120, 400)) view.postDelayed({ view.rootWindowInsets?.let { fit(view, it) } }, delay)
     }
 
     /** Dark navigation buttons on the light keyboard, and the other way round. */
@@ -117,7 +130,7 @@ class AhmedKeyboardService : InputMethodService() {
             shifted = false
             last = null
             closePanel()
-            if (root != null) { drawKeys(); refreshBar() }
+            root?.let { drawKeys(); refreshBar(); fitSoon(it) }
         }
     }
 
