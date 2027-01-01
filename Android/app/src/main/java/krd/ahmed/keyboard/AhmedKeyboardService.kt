@@ -212,12 +212,13 @@ class AhmedKeyboardService : InputMethodService() {
             gravity = Gravity.CENTER_VERTICAL or Gravity.RIGHT
             textDirection = View.TEXT_DIRECTION_RTL
             maxLines = 2
+            setPadding(px(8), 0, px(8), 0)
             visibility = View.GONE
             isClickable = true
             setOnClickListener { visibility = View.GONE }
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
-        rest.addView(message, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT).apply { marginStart = px(8); marginEnd = px(8) })
+        rest.addView(message, FrameLayout.LayoutParams(MATCH_PARENT, MATCH_PARENT))
         row.addView(rest, LinearLayout.LayoutParams(0, MATCH_PARENT, 1f))
         return row
     }
